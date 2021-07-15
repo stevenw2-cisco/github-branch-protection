@@ -1,2 +1,2 @@
-# githhub-branch-protection
+# github-branch-protection
 Intends to find those repos without branch proaction
