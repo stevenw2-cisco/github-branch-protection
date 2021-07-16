@@ -4,7 +4,37 @@ import os
 from tabulate import tabulate
 from datetime import datetime
 from pprint import pprint
+import aiohttp
+import asyncio
 
+async_data = []
+
+async def make_github_async_api_request(query_string,
+                                        repo_data,
+                                        server='https://github.office.opendns.com/api/v3'):
+    url = server+query_string
+    async with aiohttp.ClientSession() as session:
+        try:
+            async with session.get(url, headers={'Authorization':'token {}'.format(os.getenv('SECRET_GITHUB_TOKEN'))}) as response:
+                print (f'requested {url}')
+                json = await response.json()
+                bp_rules = json['protection']
+                print(bp_rules)
+                print(repo_data)
+                async_data.append({
+                    'Org' : repo_data['owner']['login'],
+                    'Repo': repo_data['name'],
+                    'Archived': repo_data['archived'],
+                    'Default Branch': repo_data['default_branch'],
+                    'Protection Enabled': bp_rules['enabled'],
+                    'Enforcement Level': bp_rules['required_status_checks']['enforcement_level'],
+                    'Contexts': bp_rules['required_status_checks']['contexts']
+
+                })
+                print('done')
+        except Exception:
+            pass
+            
 def make_github_api_request(query_string,
                             server='https://github.office.opendns.com/api/v3'):
     url = server+query_string
@@ -41,42 +71,52 @@ if __name__ == '__main__':
             branch_query = f'/repos/{org}/{repo_name}/branches/{branch}'
             
             print(f"\tProcessing branch protection for {branch_query}..." , end="")
-            
-            try:
-                branch_data = make_github_api_request(branch_query)
-                bp_rules = branch_data['protection']
-                
-                #pprint(branch_data)
-                #pprint(bp_rules)
 
-                if bp_rules['enabled']:
-                    
-                    if bp_rules['required_status_checks']['contexts'] == [] or \
-                        bp_rules['required_status_checks']['enforcement_level'] == 'off':
-                        result = 'ENABLED but NOT CONFIGURED - TAKE ACTION'
-                    else:
-                        result = f"ENABLED - ENFORCING {bp_rules['required_status_checks']['contexts']} for {bp_rules['required_status_checks']['enforcement_level']}"
-                        
-                    
-                else:
-                    result = 'NOT ENABLED - TAKE ACTION'
-            except requests.HTTPError:
-                result = 'UNKNOWN - TAKE ACTION'
+            branches.append((branch_query, repo))
+            
+            # try:
+            #     branch_data = make_github_api_request(branch_query)
+            #     bp_rules = branch_data['protection']
+            #
+            #     #pprint(branch_data)
+            #     #pprint(bp_rules)
+            #
+            #     if bp_rules['enabled']:
+            #
+            #         if bp_rules['required_status_checks']['contexts'] == [] or \
+            #             bp_rules['required_status_checks']['enforcement_level'] == 'off':
+            #             result = 'ENABLED but NOT CONFIGURED - TAKE ACTION'
+            #         else:
+            #             result = f"ENABLED - ENFORCING {bp_rules['required_status_checks']['contexts']} for {bp_rules['required_status_checks']['enforcement_level']}"
+            #
+            #
+            #     else:
+            #         result = 'NOT ENABLED - TAKE ACTION'
+            # except requests.HTTPError:
+            #     result = 'UNKNOWN - TAKE ACTION'
             
             
             
-            elapsed_time = datetime.now() - starttime
-            print("{} in {:.2f} secs".format(result, elapsed_time.total_seconds()))
-            
-            branches.append({
-                'Org' : org,
-                'Repo': repo_name,
-                'Archived': repo['archived'],
-                'Default Branch': branch,
-                'Protection Enabled': bp_rules['enabled'],
-                'Enforcement Level': bp_rules['required_status_checks']['enforcement_level'],
-                'Contexts': bp_rules['required_status_checks']['contexts']
-            
-            })
+            # elapsed_time = datetime.now() - starttime
+            # print("{} in {:.2f} secs".format(result, elapsed_time.total_seconds()))
+            #
+            # branches.append({
+            #     'Org' : org,
+            #     'Repo': repo_name,
+            #     'Archived': repo['archived'],
+            #     'Default Branch': branch,
+            #     'Protection Enabled': bp_rules['enabled'],
+            #     'Enforcement Level': bp_rules['required_status_checks']['enforcement_level'],
+            #     'Contexts': bp_rules['required_status_checks']['contexts']
+            #
+            # })
         
-    print(tabulate(branches, headers='keys', showindex='always'))
+    event_loop = asyncio.get_event_loop()
+    for branch in branches:
+        print (branch)
+        event_loop.create_task(make_github_async_api_request(*branch))
+    tasks = asyncio.all_tasks(loop=event_loop)
+    tasks_group = asyncio.gather(*tasks)
+    event_loop.run_until_complete(tasks_group)
+    
+    print(tabulate(async_data, headers='keys', showindex='always'))
