@@ -16,11 +16,11 @@ async def make_github_async_api_request(query_string,
     async with aiohttp.ClientSession() as session:
         try:
             async with session.get(url, headers={'Authorization':'token {}'.format(os.getenv('SECRET_GITHUB_TOKEN'))}) as response:
-                print (f'requested {url}')
+                #print (f'requested {url}')
                 json = await response.json()
                 bp_rules = json['protection']
-                print(bp_rules)
-                print(repo_data)
+                #print(bp_rules)
+                #print(repo_data)
                 async_data.append({
                     'Org' : repo_data['owner']['login'],
                     'Repo': repo_data['name'],
@@ -31,7 +31,7 @@ async def make_github_async_api_request(query_string,
                     'Contexts': bp_rules['required_status_checks']['contexts']
 
                 })
-                print('done')
+                #print('done')
         except Exception:
             pass
             
@@ -113,7 +113,7 @@ if __name__ == '__main__':
         
     event_loop = asyncio.get_event_loop()
     for branch in branches:
-        print (branch)
+        #print (branch)
         event_loop.create_task(make_github_async_api_request(*branch))
     tasks = asyncio.all_tasks(loop=event_loop)
     tasks_group = asyncio.gather(*tasks)
