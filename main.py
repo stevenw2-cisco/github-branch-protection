@@ -6,6 +6,7 @@ from datetime import datetime
 from pprint import pprint
 import aiohttp
 import asyncio
+import operator
 
 async_data = []
 
@@ -18,6 +19,7 @@ async def make_github_async_api_request(query_string,
             async with session.get(url, headers={'Authorization':'token {}'.format(os.getenv('SECRET_GITHUB_TOKEN'))}) as response:
                 #print (f'requested {url}')
                 json = await response.json()
+                #print(f'requested {url} rules {json}')
                 bp_rules = json['protection']
                 #print(bp_rules)
                 #print(repo_data)
@@ -32,8 +34,10 @@ async def make_github_async_api_request(query_string,
 
                 })
                 #print('done')
-        except Exception as e:
-            print (str(e))
+        except KeyError as ke:
+            print ("E-X-C-E-P-T-I-O-N! - "+str(ke))
+            print(url)
+            print (json)
             
 def make_github_api_request(query_string,
                             server='https://github.office.opendns.com/api/v3'):
@@ -118,5 +122,6 @@ if __name__ == '__main__':
     tasks = asyncio.all_tasks(loop=event_loop)
     tasks_group = asyncio.gather(*tasks)
     event_loop.run_until_complete(tasks_group)
-    
+    async_data = sorted(async_data, key=operator.itemgetter('Repo'))
+    async_data = sorted(async_data, key=operator.itemgetter('Org'))
     print(tabulate(async_data, headers='keys', showindex='always'))
