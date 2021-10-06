@@ -32,8 +32,8 @@ async def make_github_async_api_request(query_string,
 
                 })
                 #print('done')
-        except Exception:
-            pass
+        except Exception as e:
+            print (str(e))
             
 def make_github_api_request(query_string,
                             server='https://github.office.opendns.com/api/v3'):
@@ -70,7 +70,7 @@ if __name__ == '__main__':
             branch = repo['default_branch']
             branch_query = f'/repos/{org}/{repo_name}/branches/{branch}'
             
-            print(f"\tProcessing branch protection for {branch_query}..." , end="")
+            print(f"\tProcessing branch protection for {branch_query}..." , end="\n")
 
             branches.append((branch_query, repo))
             
