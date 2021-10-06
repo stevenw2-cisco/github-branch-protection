@@ -3,7 +3,7 @@ import requests
 import os
 from tabulate import tabulate
 from datetime import datetime
-from pprint import pprint
+import operator
 
 def make_github_api_request(query_string,
                             server='https://github.office.opendns.com/api/v3'):
@@ -79,4 +79,6 @@ if __name__ == '__main__':
             
             })
         
+    branches = sorted(branches, key=operator.itemgetter('Repo'))
+    branches = sorted(branches, key=operator.itemgetter('Org'))
     print(tabulate(branches, headers='keys', showindex='always'))
