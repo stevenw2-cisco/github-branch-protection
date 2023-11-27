@@ -16,7 +16,7 @@ pipeline {
                        python3 -m venv venv
                        . ./venv/bin/activate
                        pip3 install -r requirements.txt
-                       python3 github_branch_protection.sh -o Discovery
+                       python3 github_branch_analyser.py -o Discovery
                     """
                 }
             }
