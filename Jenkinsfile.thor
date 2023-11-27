@@ -12,7 +12,7 @@ pipeline {
         stage('Run') {
             steps {
                 script {
-                    withCredentials ([string(credentialsId: 'github_token', variable: 'SECRET_GITHUB_TOKEN')]) {
+                    withCredentials ([usernamePassword(credentialsId: 'github_token', passwordVariable: 'SECRET_GITHUB_TOKEN', usernameVariable: 'GITHUB_USER')]) {
                         sh """
                            python3 -m venv venv
                            . ./venv/bin/activate
